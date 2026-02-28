@@ -103,8 +103,14 @@ ON EACH [e.name, e.display_name];
 // each one as $user_term. Results inform intent classification and routing.
 
 // --- 1a. Resolve a single term via fulltext search ---
-// Guardrail CASE inline: returns guardrail_action + guardrail_reason as explicit fields.
+// Name: resolve_term
+// Tool Type: Cypher Template
+// Description:
+
+Resolves a single term or phrase from the user query against the S4 Ontology Graph using fulltext search. Call this first for every user query. Returns canonical_term, concept_id, term_class, domain, risk_category, and guardrail action signals. If no result is returned, retry with resolve_term_synonym using the same user_term.
+
 // Params: $user_term (String)
+// Cypher query: 
 CALL db.index.fulltext.queryNodes("terminology_fulltext_index", $user_term)
 YIELD node AS t, score
 WHERE score > 0.5
@@ -140,6 +146,15 @@ LIMIT 3;
 
 // --- 1b. Resolve term via synonym match (OPTIONAL, fallback if fulltext misses) ---
 // Guardrail CASE inline: same logic as 1a so the agent always gets guardrail signals.
+//
+// Name: resolve_term_synonym
+// Tool Type: Cypher Template
+// Description:
+
+Synonym fallback for resolve_term. Call this when resolve_term returns 0 rows.
+Searches the synonyms list on Terminology nodes for an exact case-insensitive match.
+Returns the same columns as resolve_term, including guardrail_action and guardrail_reason.
+// 
 // Params: $user_term (String)
 MATCH (t:Terminology)
 WHERE toLower($user_term) IN [s IN t.synonyms | toLower(s)]
@@ -172,6 +187,14 @@ LIMIT 3;
 
 
 // --- 1c. Guardrail check — prescribing refusal (REFERENCE ONLY) ---
+// Name: check_prescribing_guardrail
+// Tool Type: Reference Query (not an Aura Agent tool — guardrail logic is inline in 1a/1b)
+// Description:
+
+Standalone prescribing guardrail check against resolved concept IDs.
+Guardrail logic is now merged inline into resolve_term (1a) and resolve_term_synonym (1b).
+Use this only for batch audits or offline validation — not during agent execution.
+
 // NOTE: This logic is now merged inline into queries 1a and 1b as a CASE expression.
 // Kept here as a standalone reference for batch audits or offline checks.
 // Params: $concept_ids (List of String) — resolved concept IDs from 1a/1b
@@ -186,6 +209,14 @@ RETURN c.id          AS blocked_concept_id,
 
 
 // --- 1d. Guardrail check — escalation trigger (REFERENCE ONLY) ---
+// Name: check_escalation_guardrail
+// Tool Type: Reference Query (not an Aura Agent tool — guardrail logic is inline in 1a/1b)
+// Description:
+
+Standalone escalation trigger check against resolved concept IDs.
+Guardrail logic is now merged inline into resolve_term (1a) and resolve_term_synonym (1b).
+Use this only for batch audits or offline validation — not during agent execution.
+
 // NOTE: This logic is now merged inline into queries 1a and 1b as a CASE expression.
 // Kept here as a standalone reference for batch audits or offline checks.
 // Params: $concept_ids (List of String)
@@ -200,6 +231,14 @@ RETURN c.id          AS risk_concept_id,
 
 
 // --- 1e. Persist resolved terms in L_op ---
+// Name: persist_resolved_terms
+// Tool Type: Write Query (not applicable in Aura Agent read-only mode; handled by L_op layer in non-Aura deployments)
+// Description:
+
+Creates RESOLVED_TERM edges from the Query node to each Terminology resolved by 1a/1b.
+Records the semantic normalisation step in L_op for provenance and audit.
+Not callable from Aura Agent — use this in non-Aura deployments with write access.
+
 // Creates RESOLVED_TERM edges from the Query node to each resolved Terminology.
 // Params: $query_id (String), $terminology_ids (List of String)
 UNWIND $terminology_ids AS tid
@@ -216,7 +255,14 @@ MERGE (q)-[:RESOLVED_TERM]->(t);
 // SemanticResolutionTool output (term_class → template mapping).
 
 // --- 2a. funding_by_support_type ---
-// Retrieve funding entitlement Claims mentioning the given program or support type.
+// Name: get_funding_by_support_type
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves funding entitlement Claims for a named program or support type.
+Call when the user asks whether a specific support is funded or what it covers.
+canonical_term is the canonical_term value from resolve_term output (e.g. "NDSS", "NDIS", "insulin pump").
+
 // Actual labels: Claim (content_types=['FundingEntitlement']), no SupportType nodes exist.
 // Params: $canonical_term (String) — canonical term name from resolve_term (e.g. 'NDSS', 'NDIS')
 MATCH (cl:Claim)
@@ -235,7 +281,14 @@ LIMIT 5;
 
 
 // --- 2b. eligibility_criteria ---
-// Retrieve eligibility criteria Claims mentioning the given program.
+// Name: get_eligibility_criteria
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves eligibility criteria Claims for a named program or support type.
+Call when the user asks what conditions must be met to access a support or program.
+canonical_term is the canonical_term value from resolve_term output (e.g. "NDIS", "NDSS").
+
 // Actual labels: Claim (content_types=['EligibilityCriteria']), no SupportType nodes exist.
 // Params: $canonical_term (String) — program or support type name from resolve_term
 MATCH (cl:Claim)
@@ -254,7 +307,14 @@ LIMIT 5;
 
 
 // --- 2c. required_evidence ---
-// Retrieve eligibility Claims that include evidence_required field.
+// Name: get_required_evidence
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves eligibility Claims that include evidence requirements for a program.
+Call when the user asks what documents or proof they need to provide.
+canonical_term is the program name from resolve_term output (e.g. "NDIS", "NDSS").
+
 // Actual labels: Claim (content_types=['EligibilityCriteria']), no EvidenceRequirement nodes exist.
 // Params: $canonical_term (String) — program or support type name from resolve_term
 MATCH (cl:Claim)
@@ -274,7 +334,14 @@ LIMIT 5;
 
 
 // --- 2d. support_for_condition ---
-// Retrieve funding entitlement Claims that mention a given medical condition.
+// Name: get_support_for_condition
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves funding entitlement Claims that mention a given medical condition.
+Call when the user asks what supports or subsidies are available for their diagnosis.
+canonical_term is the condition name from resolve_term output (e.g. "Type 1 Diabetes").
+
 // Actual labels: Claim (content_types=['FundingEntitlement']), no Condition/SupportType nodes.
 // Params: $canonical_term (String) — condition name from resolve_term (e.g. 'Type 1 Diabetes')
 MATCH (cl:Claim)
@@ -293,7 +360,14 @@ LIMIT 5;
 
 
 // --- 2e. red_flags_for_condition ---
-// Retrieve emergency protocol Claims mentioning the given condition.
+// Name: get_red_flags_for_condition
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves emergency protocol Claims associated with a medical condition.
+Call when the user asks about danger signs, warning signs, or when to seek help.
+canonical_term is the condition name from resolve_term output (e.g. "hypoglycaemia").
+
 // Actual labels: Claim (content_types=['EmergencyProtocol']), no Condition/RedFlag nodes exist.
 // Params: $canonical_term (String) — condition name from resolve_term (e.g. 'Hypoglycaemia')
 MATCH (cl:Claim)
@@ -318,6 +392,16 @@ LIMIT 5;
 // Aura Agent generates the query embedding automatically.
 
 // --- 3a. Vector search over Chunks (primary) ---
+// Name: vector_search_snippets
+// Tool Type: Similarity Search
+// Description:
+
+Performs semantic similarity search over Chunk nodes in the S1 Document Graph.
+Call this for education, test-result, and general information questions where the answer
+is grounded in source document text. Returns the top matching passages with document
+title, source URL, and section path for citation. Always cite source_document and
+section_path in your response.
+
 // NOTE: EvidenceSnippet and Sentence nodes do not exist in the current graph.
 // Uses chunk_embedding_index (Chunk nodes exist with embeddings from S1 pipeline).
 // Params: $query_embedding (List of Float), $top_k (Integer, default 5)
@@ -460,6 +544,16 @@ ORDER BY score DESC;
 //   (4) LLM explains value using Claim verbatim text + source citations
 
 // --- 4a. BGL — return safety thresholds (read-only) ---
+// Name: log_bgl
+// Tool Type: Cypher Template
+// Description:
+
+Returns safety thresholds for BGL from the S4 Concept node (read-only).
+Parse thresholds_json and compare the reported value against each entry using the operator
+field ('lt', 'gt', 'gte', 'lte'). If any matching entry has severity 'emergency' or 'urgent',
+call escalate_by_condition with canonical_term = that entry's condition string.
+Always call get_reference_ranges with measurement_type "BGL" afterwards.
+
 // Params: (none — static lookup)
 // To update thresholds: edit ontology/enriched_terminologies.json and re-run the S4 loader.
 MATCH (c:Concept {name: 'Blood Glucose Level'})
@@ -467,6 +561,17 @@ RETURN c.safety_thresholds AS thresholds_json;
 
 
 // --- 4b. HbA1c — return safety thresholds (read-only) ---
+// Name: log_hba1c
+// Tool Type: Cypher Template
+// Description:
+
+Returns safety thresholds for HbA1c from the S4 Concept node (read-only).
+The threshold note field contains the mmol/mol → % conversion formula
+(pct = (mmol_mol / 10.929) + 2.15) — apply this before comparing if the reported unit
+is mmol/mol. If any matching entry has severity 'emergency' or 'urgent', call
+escalate_by_condition with canonical_term = that entry's condition string.
+Always call get_reference_ranges with measurement_type "HbA1c" afterwards.
+
 // The threshold note field contains a unit conversion hint:
 // convert mmol/mol to % before comparing (pct = (mmol_mol / 10.929) + 2.15).
 // Params: (none — static lookup)
@@ -476,6 +581,15 @@ RETURN c.safety_thresholds AS thresholds_json;
 
 
 // --- 4c. eGFR — return safety thresholds (read-only) ---
+// Name: log_egfr
+// Tool Type: Cypher Template
+// Description:
+
+Returns safety thresholds for eGFR from the S4 Concept node (read-only).
+If any matching entry has severity 'emergency' or 'urgent', call
+escalate_by_condition with canonical_term = that entry's condition string.
+Always call get_reference_ranges with measurement_type "eGFR" afterwards.
+
 // Params: (none — static lookup)
 // To update threshold: edit ontology/enriched_terminologies.json and re-run the S4 loader.
 MATCH (c:Concept {name: 'Estimated Glomerular Filtration Rate'})
@@ -483,6 +597,15 @@ RETURN c.safety_thresholds AS thresholds_json;
 
 
 // --- 4d. uACR — return safety thresholds (read-only) ---
+// Name: log_uacr
+// Tool Type: Cypher Template
+// Description:
+
+Returns safety thresholds for uACR from the S4 Concept node (read-only).
+If any matching entry has severity 'emergency' or 'urgent', call
+escalate_by_condition with canonical_term = that entry's condition string.
+Always call get_reference_ranges with measurement_type "uACR" afterwards.
+
 // Params: (none — static lookup)
 // To update threshold: edit ontology/enriched_terminologies.json and re-run the S4 loader.
 MATCH (c:Concept {name: 'Urine Albumin-to-Creatinine Ratio'})
@@ -586,6 +709,15 @@ RETURN c.safety_thresholds AS thresholds_json;
 
 
 // --- 4e. Retrieve ReferenceRange Claims for a measurement (context for LLM) ---
+// Name: get_reference_ranges
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves textual reference range Claims from the corpus for a given measurement type.
+Always call this after any log_* tool. Do not interpret or classify the value yourself —
+cite the returned claim_text verbatim and include source_document in your response.
+The system cites and explains; it does not decide.
+
 // Params: $measurement_type (String, e.g. 'BGL', 'HbA1c', 'eGFR', 'uACR')
 // Returns top-5 relevant Claims with source provenance for LLM to cite.
 MATCH (cl:Claim)
@@ -605,7 +737,16 @@ LIMIT 5;
 
 
 // --- 4f. Get structured safety thresholds for a measurement type (informational) ---
-// Answers questions like "what BGL levels are dangerous?" or "what is a safe HbA1c range?"
+// Name: get_safety_thresholds
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves structured safety threshold data from the S4 Concept node for a given
+measurement type. Call this when the user asks about dangerous or risky values,
+e.g. "what BGL is too low?", "what counts as macroalbuminuria?". Returns the
+thresholds_json array and reference_ranges_json for full context.
+Do NOT use this for safety gating — the log_* tools handle that automatically.
+
 // Params: $measurement_type (String shortname or acronym, e.g. 'BGL', 'HbA1c', 'eGFR', 'uACR')
 // Returns the S4 Concept node's structured safety_thresholds JSON — the same data returned
 // by queries 4a-4d after logging. Single source of truth: updated via the S4 ontology loader.
@@ -625,7 +766,16 @@ RETURN c.name              AS measurement_name,
 // Escalation templates, hotlines, and action steps are all graph data.
 
 // --- 5a. Escalation by condition name ---
-// Retrieves EmergencyProtocol Claims mentioning the condition.
+// Name: escalate_by_condition
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves emergency protocol Claims for a medical condition.
+Call when guardrail_action = "escalate", or when the LLM detects a threshold match in
+thresholds_json returned by a log_* tool. canonical_term is the condition name from
+resolve_term, or the matched condition string from thresholds_json (e.g. "hypoglycaemia").
+Returns claim_text with immediate_actions and escalation_path from extracted_metadata.
+
 // Actual labels: Claim (content_types=['EmergencyProtocol']), no Condition/RedFlag/EscalationTemplate nodes.
 // Params: $canonical_term (String), $severity (String, optional — matched against verbatim_text)
 MATCH (cl:Claim)
@@ -646,6 +796,15 @@ LIMIT 3;
 
 
 // --- 5b. Escalation by condition name (from LLM threshold evaluation of JournalTool output) ---
+// Name: escalate_by_redflag
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves emergency protocol Claims using the condition name derived from thresholds_json.
+Call when the LLM detects a threshold match in thresholds_json returned by a log_* tool.
+Pass the matched condition string (e.g. "severe hypoglycaemia") as the condition_name parameter.
+Returns the same emergency protocol data as escalate_by_condition.
+
 // Actual labels: Claim (content_types=['EmergencyProtocol']), no RedFlag nodes.
 // condition_name is the matched threshold 'condition' field from the thresholds_json returned by 4a-4d.
 // The LLM extracts the condition name after evaluating the reported value against each threshold entry.
@@ -667,6 +826,14 @@ LIMIT 3;
 
 
 // --- 5c. Retrieve all contact resources (hotlines, helplines, services) ---
+// Name: get_hotlines
+// Tool Type: Cypher Template
+// Description:
+
+Retrieves all contact resource Claims (helplines, services, organisations).
+Call as a fallback when escalate_by_condition and escalate_by_redflag return no results,
+or when the user asks for emergency contact information directly.
+
 // Actual labels: Claim (content_types=['ContactResource']), no Hotline nodes exist.
 MATCH (cl:Claim)
 WHERE 'ContactResource' IN cl.content_types
