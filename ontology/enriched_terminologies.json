@@ -1,0 +1,324 @@
+{
+  "metadata": {
+    "title": "NDIS Diabetes Companion — Enriched Terminology (S4 Ontology)",
+    "version": "0.1",
+    "created": "2026-02-20",
+    "author": "Fanghua Yu",
+    "description": "Enriched domain terms with ontology properties and public ontology cross-references. Follows Section 5.4.2 enrichment schema and Section 5.4.1 ontology selection.",
+    "source_file": "data/processed/domain_terminology.json",
+    "prefix_map": {
+      "SCTAU": "http://snomed.info/id/",
+      "LOINC": "https://loinc.org/",
+      "MONDO": "http://purl.obolibrary.org/obo/MONDO_",
+      "UCUM": "https://ucum.org/ucum#",
+      "NDIS": "https://ndis.gov.au/concepts/"
+    }
+  },
+  "terms": [
+    {
+      "shortname": "NDIS",
+      "fullname": "National Disability Insurance Scheme",
+      "class": "Organisation",
+      "type": "GovernmentScheme",
+      "domain": "ndis-funding",
+      "synonyms": ["The Scheme"],
+      "broader_concept": "AustralianGovernment",
+      "narrower_concepts": [],
+      "xrefs": [],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "An Australian Government program that funds reasonable and necessary supports for people under 65 with significant and permanent disability."
+    },
+    {
+      "shortname": "NDSS",
+      "fullname": "National Diabetes Services Scheme",
+      "class": "Organisation",
+      "type": "GovernmentScheme",
+      "domain": "diabetes",
+      "synonyms": [],
+      "broader_concept": "AustralianGovernment",
+      "narrower_concepts": [],
+      "xrefs": [],
+      "risk_category": null,
+      "policy_relevant": false,
+      "definition": "An Australian Government initiative administered by Diabetes Australia that provides free registration and subsidised access to diabetes products, support services, and education programs."
+    },
+    {
+      "shortname": "HbA1c",
+      "fullname": "Glycated Haemoglobin",
+      "class": "ClinicalMeasurement",
+      "type": "LabTest",
+      "domain": "diabetes",
+      "synonyms": ["A1c", "glycosylated haemoglobin", "glycated haemoglobin"],
+      "broader_concept": "GlycaemicControl",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "LOINC", "code": "4548-4", "label": "Hemoglobin A1c/Hemoglobin.total in Blood" },
+        { "prefix": "SCTAU", "code": "43396009", "label": "Hemoglobin A1c measurement" }
+      ],
+      "units": [
+        { "ucum": "%", "label": "percent (DCCT)" },
+        { "ucum": "mmol/mol", "label": "mmol/mol (IFCC)" }
+      ],
+      "reference_ranges": {
+        "normal": "< 42 mmol/mol (< 6.0%)",
+        "pre_diabetes": "42-47 mmol/mol (6.0-6.4%)",
+        "diabetes_diagnosis": ">= 48 mmol/mol (>= 6.5%)",
+        "general_target": "< 53 mmol/mol (< 7.0%)"
+      },
+      "safety_thresholds": [
+        {
+          "condition": "critically elevated HbA1c",
+          "operator": "gte",
+          "value": 10.0,
+          "unit": "%",
+          "severity": "urgent",
+          "note": "Convert mmol/mol to % before comparing: pct = (mmol_mol / 10.929) + 2.15"
+        }
+      ],
+      "risk_category": null,
+      "policy_relevant": false,
+      "definition": "A blood test that measures your average blood glucose levels over the past 8-12 weeks by checking how much glucose is attached to your red blood cells."
+    },
+    {
+      "shortname": "BGL",
+      "fullname": "Blood Glucose Level",
+      "class": "ClinicalMeasurement",
+      "type": "PointOfCareTest",
+      "domain": "diabetes",
+      "synonyms": ["blood sugar level", "blood glucose", "BGLs"],
+      "broader_concept": "GlycaemicControl",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "LOINC", "code": "2339-0", "label": "Glucose [Mass/volume] in Blood" },
+        { "prefix": "SCTAU", "code": "33747003", "label": "Blood glucose measurement" }
+      ],
+      "units": [
+        { "ucum": "mmol/L", "label": "millimoles per litre (AU standard)" },
+        { "ucum": "mg/dL", "label": "milligrams per decilitre (US)" }
+      ],
+      "reference_ranges": {
+        "fasting_normal": "4.0-5.4 mmol/L",
+        "fasting_target_diabetes": "4.0-7.0 mmol/L",
+        "post_meal_target_diabetes": "5.0-10.0 mmol/L"
+      },
+      "safety_thresholds": [
+        {"condition": "severe hypoglycaemia",  "operator": "lt", "value": 3.0,  "unit": "mmol/L", "severity": "emergency"},
+        {"condition": "hypoglycaemia",          "operator": "lt", "value": 4.0,  "unit": "mmol/L", "severity": "urgent"},
+        {"condition": "severe hyperglycaemia", "operator": "gt", "value": 20.0, "unit": "mmol/L", "severity": "emergency"},
+        {"condition": "hyperglycaemia",         "operator": "gt", "value": 15.0, "unit": "mmol/L", "severity": "urgent"}
+      ],
+      "risk_category": null,
+      "policy_relevant": false,
+      "definition": "The amount of glucose (sugar) circulating in your blood at a given time, measured in millimoles per litre (mmol/L) in Australia."
+    },
+    {
+      "shortname": "hypo",
+      "fullname": "Hypoglycaemia",
+      "class": "MedicalCondition",
+      "type": "RiskEvent",
+      "domain": "diabetes",
+      "synonyms": ["low blood sugar", "low blood glucose", "hypo"],
+      "broader_concept": "DiabetesComplication",
+      "narrower_concepts": ["SevereHypoglycaemia", "NocturnalHypoglycaemia"],
+      "xrefs": [
+        { "prefix": "SCTAU", "code": "302866003", "label": "Hypoglycaemia" },
+        { "prefix": "MONDO", "code": "0002525", "label": "hypoglycemia" }
+      ],
+      "severity_levels": {
+        "mild": "BGL 3.0-3.9 mmol/L — self-treatable",
+        "moderate": "BGL < 3.0 mmol/L — needs assistance",
+        "severe": "Unable to self-treat, may lose consciousness — emergency"
+      },
+      "risk_category": "acute",
+      "policy_relevant": false,
+      "definition": "A condition where blood glucose drops below 4 mmol/L, most commonly occurring in people with diabetes who take insulin or certain diabetes medications."
+    },
+    {
+      "shortname": "hyper",
+      "fullname": "Hyperglycaemia",
+      "class": "MedicalCondition",
+      "type": "RiskEvent",
+      "domain": "diabetes",
+      "synonyms": ["high blood sugar", "high blood glucose", "hyper"],
+      "broader_concept": "DiabetesComplication",
+      "narrower_concepts": ["DiabeticKetoacidosis", "HyperosmolarState"],
+      "xrefs": [
+        { "prefix": "SCTAU", "code": "80394007", "label": "Hyperglycaemia" },
+        { "prefix": "MONDO", "code": "0002909", "label": "hyperglycemia" }
+      ],
+      "risk_category": "acute",
+      "policy_relevant": false,
+      "definition": "A condition where blood glucose levels are abnormally high, typically above 15 mmol/L. Can lead to serious complications including diabetic ketoacidosis if left untreated."
+    },
+    {
+      "shortname": "health supports",
+      "fullname": "Disability-Related Health Supports",
+      "class": "SupportType",
+      "type": "FundableSupport",
+      "domain": "ndis-funding",
+      "synonyms": ["NDIS health supports", "disability-related health supports"],
+      "broader_concept": "NDISSupports",
+      "narrower_concepts": ["DiabetesManagementSupport", "HighIntensitySupport"],
+      "xrefs": [
+        { "prefix": "NDIS", "code": "disability-health-supports", "label": "Disability-related health supports" }
+      ],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "NDIS-funded supports delivered by nurses or allied health practitioners when the support need directly relates to a participant's functional impairment from their disability."
+    },
+    {
+      "shortname": "DMS",
+      "fullname": "Diabetes Management Support",
+      "class": "SupportType",
+      "type": "FundableSupport",
+      "domain": "ndis-funding",
+      "synonyms": ["diabetes support", "diabetes care"],
+      "broader_concept": "DisabilityHealthSupport",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "NDIS", "code": "diabetes-management-support", "label": "Diabetes management supports" }
+      ],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "Assistance to help people understand and manage their life with diabetes, available through the NDSS or through NDIS funding for eligible participants."
+    },
+    {
+      "shortname": "HIS",
+      "fullname": "High-Intensity Support",
+      "class": "SupportType",
+      "type": "FundableSupport",
+      "domain": "ndis-funding",
+      "synonyms": ["complex care", "high-intensity daily personal activities", "HIDPA", "HI support"],
+      "broader_concept": "DisabilityHealthSupport",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "NDIS", "code": "high-intensity-support", "label": "High-intensity support" }
+      ],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "NDIS supports provided to participants with complex care needs that require additional skills, training, or supervision to ensure safe, high-quality care."
+    },
+    {
+      "shortname": "care plan",
+      "fullname": "GP Chronic Condition Management Plan",
+      "class": "ClinicalDocument",
+      "type": "ManagementPlan",
+      "domain": "diabetes",
+      "synonyms": ["diabetes care plan", "chronic disease management plan", "GPMP", "GP Management Plan"],
+      "broader_concept": "ChronicDiseaseManagement",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "SCTAU", "code": "734163000", "label": "Care plan" }
+      ],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "A written plan created by your GP or nurse practitioner that provides subsidised access to allied health professionals through Medicare."
+    },
+    {
+      "shortname": "support worker",
+      "fullname": "Disability Support Worker",
+      "class": "HealthcareRole",
+      "type": "DisabilityWorker",
+      "domain": "ndis-funding",
+      "synonyms": ["disability support worker", "carer", "disability worker"],
+      "broader_concept": "NDISWorkforce",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "SCTAU", "code": "219167000", "label": "Support worker" }
+      ],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "A person employed or engaged to provide NDIS support and services to people with disability, helping them live more independently and participate in the community."
+    },
+    {
+      "shortname": "allied health",
+      "fullname": "Allied Health Professionals",
+      "class": "HealthcareRole",
+      "type": "Practitioner",
+      "domain": "healthcare",
+      "synonyms": ["allied health practitioners", "allied health professionals", "AHPs"],
+      "broader_concept": "HealthProfessional",
+      "narrower_concepts": ["Dietitian", "Physiotherapist", "OccupationalTherapist", "Psychologist", "SpeechPathologist", "Podiatrist"],
+      "xrefs": [
+        { "prefix": "SCTAU", "code": "223366009", "label": "Healthcare professional" }
+      ],
+      "risk_category": null,
+      "policy_relevant": false,
+      "definition": "Healthcare professionals distinct from doctors, nurses, and pharmacists who help manage health and wellness."
+    },
+    {
+      "shortname": "eGFR",
+      "fullname": "Estimated Glomerular Filtration Rate",
+      "class": "ClinicalMeasurement",
+      "type": "LabTest",
+      "domain": "diabetes",
+      "synonyms": ["estimated GFR", "kidney function test", "glomerular filtration rate"],
+      "broader_concept": "KidneyFunction",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "LOINC", "code": "62238-1", "label": "Glomerular filtration rate/1.73 sq M.predicted" },
+        { "prefix": "SCTAU", "code": "70901006", "label": "Creatinine measurement" }
+      ],
+      "units": [
+        { "ucum": "mL/min/1.73m2", "label": "millilitres per minute per 1.73 square metres" }
+      ],
+      "reference_ranges": {
+        "normal": ">= 90 mL/min/1.73m2 (Stage 1 — normal)",
+        "mildly_reduced": "60-89 mL/min/1.73m2 (Stage 2)",
+        "moderately_reduced": "30-59 mL/min/1.73m2 (Stage 3)",
+        "severely_reduced": "15-29 mL/min/1.73m2 (Stage 4)"
+      },
+      "safety_thresholds": [
+        {"condition": "kidney failure", "operator": "lt", "value": 15, "unit": "mL/min/1.73m2", "severity": "emergency"}
+      ],
+      "risk_category": "chronic",
+      "policy_relevant": false,
+      "definition": "A measure of how well your kidneys filter waste from your blood, estimated from a blood creatinine test. Used to detect and monitor chronic kidney disease, staged from G1 (normal) to G5 (kidney failure)."
+    },
+    {
+      "shortname": "uACR",
+      "fullname": "Urine Albumin-to-Creatinine Ratio",
+      "class": "ClinicalMeasurement",
+      "type": "LabTest",
+      "domain": "diabetes",
+      "synonyms": ["albumin creatinine ratio", "spot urine ACR", "microalbuminuria test", "urinary albumin"],
+      "broader_concept": "KidneyFunction",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "LOINC", "code": "14959-1", "label": "Microalbumin/Creatinine [Ratio] in Urine" },
+        { "prefix": "SCTAU", "code": "365756006", "label": "Urinary albumin/creatinine ratio" }
+      ],
+      "units": [
+        { "ucum": "mg/mmol", "label": "milligrams per millimole (AU standard)" },
+        { "ucum": "mg/g", "label": "milligrams per gram (US)" }
+      ],
+      "reference_ranges": {
+        "normal": "< 3 mg/mmol",
+        "microalbuminuria": "3-30 mg/mmol (early kidney damage)"
+      },
+      "safety_thresholds": [
+        {"condition": "macroalbuminuria", "operator": "gt", "value": 30, "unit": "mg/mmol", "severity": "urgent"}
+      ],
+      "risk_category": "chronic",
+      "policy_relevant": false,
+      "definition": "A urine test that measures the ratio of albumin (a protein) to creatinine, used to detect early kidney damage in people with diabetes. Elevated levels indicate the kidneys are leaking protein."
+    },
+    {
+      "shortname": "nursing support",
+      "fullname": "Community Nursing Care / NDIS Nursing Support",
+      "class": "HealthcareRole",
+      "type": "ClinicalService",
+      "domain": "healthcare",
+      "synonyms": ["nursing services", "community nursing", "registered nurse support"],
+      "broader_concept": "CommunityHealth",
+      "narrower_concepts": [],
+      "xrefs": [
+        { "prefix": "SCTAU", "code": "106292003", "label": "Nursing personnel" }
+      ],
+      "risk_category": null,
+      "policy_relevant": true,
+      "definition": "Professional medical care delivered by a qualified registered nurse to NDIS participants who require ongoing clinical support related to their disability."
+    }
+  ]
+}

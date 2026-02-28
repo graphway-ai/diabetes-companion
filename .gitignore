@@ -1,0 +1,56 @@
+# ─── Claude Code ──────────────────────────────────────────────────────────────
+.claude/
+
+# ─── macOS ────────────────────────────────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# ─── Environment / secrets ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─── Archives ─────────────────────────────────────────────────────────────────
+/*.zip
+
+# ─── Cypher backups ───────────────────────────────────────────────────────────
+cypher/bak/
+
+# ─── Local Neo4j instance ─────────────────────────────────────────────────────
+neo4j/
+
+# ─── Embedding models (large binaries) ───────────────────────────────────────
+models/
+
+# ─── Blog drafts (published separately) ──────────────────────────────────────
+doc/blog/
+
+# ─── Master design document (internal) ───────────────────────────────────────
+doc/NDIS Diabetes Companion.md
+
+# ─── Pipeline data — Phase 1 (raw source files) ───────────────────────────────
+data/genkg_lifecycle/p1/
+
+# ─── Pipeline data — Phase 2 ──────────────────────────────────────────────────
+data/genkg_lifecycle/p2/
+
+# ─── Pipeline data — Phase 3 (scraped HTML, PDFs, cypher logs) ────────────────
+data/genkg_lifecycle/p3/
+
+# ─── Pipeline data — Phase 4 (all excluded; dump shared via GitHub Release) ───
+data/genkg_lifecycle/p4/
+
+# ─── Pipeline data — Phase 8 (exclude results) ───
+data/genkg_lifecycle/p8/eval/results/
